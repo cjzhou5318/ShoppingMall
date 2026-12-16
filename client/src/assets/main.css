@@ -1,0 +1,131 @@
+:root {
+  --el-color-primary: #e1251b;
+  --el-color-primary-light-3: #f0736b;
+  --el-color-primary-light-5: #f4a29c;
+  --el-color-primary-light-7: #f8c6c2;
+  --el-color-primary-light-8: #fbdad7;
+  --el-color-primary-light-9: #fdf0ef;
+  --el-color-primary-dark-2: #b81d15;
+  --shop-dark: #1f2329;
+  --shop-muted: #6b7280;
+  --shop-bg: #f5f6f8;
+  --shop-radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--shop-bg);
+  color: var(--shop-dark);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.shop-container {
+  width: min(1200px, calc(100% - 32px));
+  margin: 0 auto;
+}
+
+.page-section {
+  padding: 26px 0 48px;
+}
+
+.section-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 18px;
+  letter-spacing: 0.3px;
+}
+
+.muted {
+  color: var(--shop-muted);
+}
+
+.price {
+  color: var(--el-color-primary);
+  font-weight: 700;
+}
+
+.surface {
+  background: #fff;
+  border-radius: var(--shop-radius);
+  box-shadow: 0 4px 20px rgba(17, 24, 39, 0.05);
+}
+
+.product-cover {
+  display: grid;
+  place-items: center;
+  height: 190px;
+  color: #fff;
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  border-radius: 10px;
+  user-select: none;
+}
+
+.product-cover--detail {
+  height: 360px;
+  font-size: 88px;
+  border-radius: 16px;
+}
+
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 15% 10%, #fde9e7 0, transparent 35%),
+    radial-gradient(circle at 85% 85%, #e8f0ff 0, transparent 40%), var(--shop-bg);
+}
+
+.auth-card {
+  width: min(440px, 100%);
+  padding: 36px 34px;
+}
+
+.auth-title {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.auth-subtitle {
+  margin: 0 0 26px;
+  font-size: 14px;
+  color: var(--shop-muted);
+}
+
+.auth-footer {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--shop-muted);
+}
+
+.auth-footer a {
+  color: var(--el-color-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .header-search {
+    display: none;
+  }
+  .product-cover {
+    height: 150px;
+  }
+  .product-cover--detail {
+    height: 260px;
+  }
+}
