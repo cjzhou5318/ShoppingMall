@@ -1,0 +1,155 @@
+<script setup lang="ts">
+import { onShow } from '@dcloudio/uni-app';
+import { useCartStore } from '../../stores/cart';
+import { useAuthStore } from '../../stores/auth';
+import { gradient, categoryIcon, money } from '../../utils/visual';
+import type { CartLine } from '../../services/types';
+import { ApiError } from '../../services/request';
+
+const cart = useCartStore();
+const auth = useAuthStore();
+
+async function changeQty(line: CartLine, value: number): Promise<void> {
+  const next = Math.floor(value);
+  if (next === line.quantity) return;
+  if (next < 1) return;
+  if (next > line.stock) {
+    uni.showToast({ title: '库存不足', icon: 'none' });
+    await cart.fetch();
+    return;
+  }
+  try { await cart.update(line.id, next); }
+  catch (e) {
+    uni.showToast({ title: e instanceof ApiError ? e.detail : '更新失败', icon: 'none' });
+    await cart.fetch();
+  }
+}
+
+async function remove(line: CartLine): Promise<void> {
+  const res = await new Promise<boolean>((resolve) => {
+    uni.showModal({
+      title: '移除商品',
+      content: `确定移除「${line.name}」吗？`,
+      success: (r) => resolve(r.confirm),
+      fail: () => resolve(false),
+    });
+  });
+  if (!res) return;
+  try {
+    await cart.remove(line.id);
+    uni.showToast({ title: '已移除', icon: 'success' });
+  } catch { uni.showToast({ title: '移除失败', icon: 'none' }); }
+}
+
+function checkout(): void {
+  if (!auth.requireLogin()) return;
+  if (cart.isEmpty) {
+    uni.showToast({ title: '购物车为空', icon: 'none' });
+    return;
+  }
+  uni.navigateTo({ url: '/pages/checkout/checkout' });
+}
+
+function goHome(): void {
+  uni.switchTab({ url: '/pages/index/index' });
+}
+
+onShow(() => {
+  if (auth.isLoggedIn) void cart.fetch();
+});
+</script>
+
+<template>
+  <view class="page cart-page" :class="{ 'has-bar': !cart.isEmpty }">
+    <view class="page-head row-between">
+      <text class="title-lg">购物车</text>
+      <text v-if="!cart.isEmpty" class="text-sm muted">{{ cart.count }} 件商品</text>
+    </view>
+
+    <template v-if="!cart.isEmpty">
+      <view class="cart-list">
+        <view v-for="line in cart.items" :key="line.id" class="surface line">
+          <view class="cover" :style="{ background: gradient(line.productId) }">
+            <uni-icons :type="categoryIcon('', line.productId)" class="cover-icon" />
+          </view>
+          <view class="line-main">
+            <view class="line-top row-between">
+              <text class="line-name ellipsis">{{ line.name }}</text>
+              <view class="remove row-center" @click="remove(line)">
+                <uni-icons type="trash" class="remove-icon" />
+              </view>
+            </view>
+            <text class="text-xs muted">库存 {{ line.stock }} · 单价 ¥{{ money(line.price) }}</text>
+            <view class="line-bottom row-between">
+              <view class="price">
+                <text class="price-symbol">¥</text>
+                <text class="price-int">{{ money(line.price * line.quantity).split('.')[0] }}</text>
+                <text class="price-dec">.{{ money(line.price * line.quantity).split('.')[1] }}</text>
+              </view>
+              <uni-number-box
+                v-model="line.quantity"
+                :min="1"
+                :max="line.stock"
+                btn-class="nb-btn"
+                input-class="nb-input"
+                icon-class="nb-icon"
+                @change="(v: number) => changeQty(line, v)"
+              />
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="bottom-bar checkout-bar">
+        <view class="checkout-total">
+          <text class="text-xs muted">合计</text>
+          <view class="price price-lg">
+            <text class="price-symbol">¥</text>
+            <text class="price-int">{{ money(cart.total).split('.')[0] }}</text>
+            <text class="price-dec">.{{ money(cart.total).split('.')[1] }}</text>
+          </view>
+        </view>
+        <view class="btn btn-primary checkout-btn" @click="checkout">去结算 ({{ cart.count }})</view>
+      </view>
+    </template>
+
+    <view v-else-if="!cart.loading" class="state">
+      <view class="state-icon row-center">
+        <uni-icons type="list" class="state-glyph" />
+      </view>
+      <text>购物车还是空的</text>
+      <text class="text-sm muted">去挑几件心仪好物吧</text>
+      <view class="btn btn-primary" style="padding: 0 48rpx; margin-top: 12rpx" @click="goHome">去逛逛</view>
+    </view>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.cart-page { padding-top: 24rpx; }
+.cart-page.has-bar { padding-bottom: 260rpx; }
+.page-head { margin-bottom: 24rpx; }
+.cart-list { display: flex; flex-direction: column; gap: 16rpx; }
+.line { display: flex; flex-direction: row; gap: 20rpx; padding: 20rpx; }
+.cover {
+  width: 160rpx; height: 160rpx; border-radius: 16rpx; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.cover-icon { color: #ffffff; font-size: 56rpx; }
+.line-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10rpx; }
+.line-top { align-items: flex-start; }
+.line-name { font-size: 28rpx; font-weight: 700; flex: 1; min-width: 0; }
+.remove {
+  width: 48rpx; height: 48rpx; border-radius: 24rpx; background: #f4f5f7;
+  flex-shrink: 0; margin-left: 12rpx;
+}
+.remove-icon { color: var(--muted); font-size: 26rpx; }
+.line-bottom { margin-top: auto; padding-top: 8rpx; align-items: center; }
+.nb-btn { background-color: #ffffff; border-width: 2rpx; border-color: var(--line-strong); border-radius: 10rpx; }
+.nb-input { background-color: #ffffff; border-width: 2rpx; border-color: var(--line-strong); border-radius: 10rpx; color: var(--ink); font-weight: 700; }
+.nb-icon { background-color: var(--brand); }
+
+.checkout-bar { display: flex; flex-direction: row; align-items: center; gap: 24rpx; bottom: 50px; }
+.checkout-total { display: flex; flex-direction: column; }
+.checkout-btn { flex: 1; height: 88rpx; }
+.state-glyph { color: var(--brand); font-size: 64rpx; }
+</style>

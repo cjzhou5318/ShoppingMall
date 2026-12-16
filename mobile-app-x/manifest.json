@@ -1,0 +1,55 @@
+{
+  "name": "云集优选",
+  "appid": "__UNI__YUNJI001",
+  "description": "云集优选 · uni-app x 蒸汽模式电商移动应用",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+
+  "uni-app-x": {
+    "flex-direction": "column",
+    "vapor": true,
+    "styleIsolationVersion": "2",
+    "vapor-render-target": "bytecode",
+    "vapor-default-script-lang": "ts"
+  },
+
+  "web": {
+    "title": "云集优选",
+    "router": { "mode": "hash", "base": "/" },
+    "devServer": {
+      "port": 5175,
+      "proxy": {
+        "/api": { "target": "http://localhost:3000", "changeOrigin": true }
+      }
+    }
+  },
+
+  "app": {
+    "defaultAppTheme": "light",
+    "initPrivacyAuthorization": "auto"
+  },
+
+  "app-android": {
+    "defaultAppTheme": "light",
+    "initPrivacyAuthorization": "auto",
+    "distribute": {
+      "minSdkVersion": 23,
+      "targetSdkVersion": 35,
+      "abiFilters": ["arm64-v8a"]
+    }
+  },
+
+  "app-ios": {
+    "defaultAppTheme": "light",
+    "initPrivacyAuthorization": "auto",
+    "distribute": {
+      "devices": "universal",
+      "CFBundleName": "Yunji"
+    }
+  },
+
+  "mp-weixin": {
+    "appid": "",
+    "setting": { "urlCheck": false }
+  }
+}

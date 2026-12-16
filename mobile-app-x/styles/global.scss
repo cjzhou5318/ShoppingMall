@@ -1,0 +1,208 @@
+/* ============ 云集优选 · uni-app x 蒸汽模式设计系统 v2 ============ */
+/* 变量定义在 page 选择器（App 端蒸汽模式支持 page 选择器） */
+page {
+  /* 品牌 */
+  --brand: #e5342a;
+  --brand-deep: #b81f18;
+  --brand-soft: #fff1ef;
+  --brand-grad: linear-gradient(135deg, #ff7a45 0%, #e5342a 100%);
+  /* 文字 */
+  --ink: #1a1d21;
+  --ink-2: #4b5563;
+  --muted: #9aa0a6;
+  /* 线条与背景 */
+  --line: #f0f1f4;
+  --line-strong: #e4e6eb;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --success: #16a34a;
+  /* 圆角与阴影 */
+  --radius-s: 12rpx;
+  --radius-m: 24rpx;
+  --radius-l: 36rpx;
+  --shadow: 0 8rpx 24rpx rgba(20, 24, 31, 0.05);
+  --shadow-brand: 0 12rpx 28rpx rgba(229, 52, 42, 0.28);
+
+  /* uni-ui x 主题变量（组件内部使用 var() 读取） */
+  --list-background-color: #ffffff;
+  --input-border-color: #e4e6eb;
+  --text-color: #1a1d21;
+  --active-color: #c8ccd2;
+  --active-background-color: #f4f5f7;
+  --placeholder-text-color: #9aa0a6;
+
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 28rpx;
+  line-height: 1.5;
+}
+
+view, text, button, input, textarea {
+  box-sizing: border-box;
+}
+
+/* 布局容器：蒸汽模式默认 flex 竖向，显式声明方向 */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 0 24rpx calc(40rpx + env(safe-area-inset-bottom));
+}
+
+.surface {
+  background: var(--surface);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+}
+
+.row { display: flex; flex-direction: row; align-items: center; }
+.row-between { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+.row-center { display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.col { display: flex; flex-direction: column; }
+.gap-s { gap: 12rpx; }
+.gap-m { gap: 20rpx; }
+.gap-l { gap: 32rpx; }
+.flex-1 { flex: 1; min-width: 0; }
+
+/* 文字：蒸汽模式样式不继承，需直接在 text 上声明 */
+.title-lg { font-size: 40rpx; font-weight: 800; letter-spacing: 1rpx; }
+.title-md { font-size: 32rpx; font-weight: 700; }
+.text-sm { font-size: 24rpx; }
+.text-xs { font-size: 22rpx; }
+.muted { color: var(--muted); }
+.ink-2 { color: var(--ink-2); }
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* 价格：必须单行不换行（此前 ¥ / 399 / .00 被拆成三行） */
+.price {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  color: var(--brand);
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.price-symbol { font-size: 22rpx; font-weight: 800; }
+.price-int { font-size: 36rpx; line-height: 1.1; }
+.price-dec { font-size: 24rpx; }
+.price-lg .price-int { font-size: 44rpx; }
+.price-lg .price-dec { font-size: 26rpx; }
+.price-lg .price-symbol { font-size: 24rpx; }
+
+/* 按钮：蒸汽模式 App 端不支持 :active 伪类，按压态用组件逻辑 class 切换 */
+.btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 88rpx;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+.btn-primary { background: var(--brand-grad); color: #ffffff; box-shadow: var(--shadow-brand); }
+.btn-primary.is-disabled { background: #f3c9c6; box-shadow: none; color: #ffffff; }
+.btn-ghost { background: var(--brand-soft); color: var(--brand); }
+.btn-outline { background: #ffffff; color: var(--ink); border: 2rpx solid var(--line-strong); }
+.btn-block { width: 100%; }
+.btn-sm { height: 60rpx; font-size: 24rpx; border-radius: 30rpx; }
+
+/* 标签 */
+.tag {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 4rpx 14rpx;
+  border-radius: 100rpx;
+  font-size: 20rpx;
+  font-weight: 600;
+}
+.tag-brand { background: var(--brand-soft); color: var(--brand); }
+.tag-plain { background: #f4f5f7; color: var(--ink-2); }
+
+/* 分类胶囊（横向滚动） */
+.chip {
+  flex-shrink: 0;
+  padding: 12rpx 28rpx;
+  border-radius: 100rpx;
+  background: #ffffff;
+  border: 2rpx solid var(--line-strong);
+  color: var(--ink-2);
+  font-size: 25rpx;
+  font-weight: 600;
+}
+.chip.is-active {
+  background: var(--brand-grad);
+  border-color: transparent;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 8rpx 20rpx rgba(229, 52, 42, 0.24);
+}
+
+/* 卡片封面（本地渐变，Web 端支持；App 端降级为纯色） */
+.cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-weight: 800;
+  border-radius: var(--radius-s);
+}
+
+/* 骨架屏：蒸汽模式用静态底色替代动画渐变 */
+.skeleton {
+  background: #eaecf0;
+  border-radius: var(--radius-s);
+}
+
+/* 底部固定操作栏：移除 backdrop-filter（App 端不支持） */
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  background: #ffffff;
+  border-top: 2rpx solid var(--line);
+}
+
+/* 状态提示 */
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 40rpx;
+  color: var(--muted);
+  gap: 20rpx;
+}
+.state-icon {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 64rpx;
+  color: var(--brand);
+}
+
+/* 条目图标底座（个人中心 / 订单入口） */
+.icon-badge {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 20rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

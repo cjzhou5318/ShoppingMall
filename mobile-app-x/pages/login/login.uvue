@@ -1,0 +1,102 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useAuthStore } from '../../stores/auth';
+import { useCartStore } from '../../stores/cart';
+import { ApiError } from '../../services/request';
+
+const auth = useAuthStore();
+const cart = useCartStore();
+
+const email = ref('buyer@shop.local');
+const password = ref('shop123456');
+const loading = ref(false);
+
+async function submit(): Promise<void> {
+  if (!email.value || !password.value) {
+    uni.showToast({ title: '请填写邮箱和密码', icon: 'none' });
+    return;
+  }
+  loading.value = true;
+  try {
+    await auth.login(email.value, password.value);
+    await cart.fetch();
+    uni.showToast({ title: `欢迎回来，${auth.user?.name}`, icon: 'success' });
+    setTimeout(() => uni.switchTab({ url: '/pages/profile/profile' }), 500);
+  } catch (e) {
+    uni.showToast({ title: e instanceof ApiError ? e.detail : '登录失败', icon: 'none' });
+  } finally {
+    loading.value = false;
+  }
+}
+
+function goRegister(): void {
+  uni.navigateTo({ url: '/pages/register/register' });
+}
+</script>
+
+<template>
+  <view class="page auth-page">
+    <view class="auth-hero">
+      <view class="auth-mark row-center">云</view>
+      <text class="title-lg">欢迎回来</text>
+      <text class="auth-sub">登录后即可下单、管理订单与收货地址</text>
+    </view>
+
+    <view class="surface form-card">
+      <view class="field">
+        <text class="field-label">邮箱</text>
+        <view class="field-box row">
+          <uni-easyinput v-model="email" class="field-input" placeholder="请输入邮箱" />
+        </view>
+      </view>
+      <view class="field">
+        <text class="field-label">密码</text>
+        <view class="field-box row">
+          <uni-easyinput v-model="password" class="field-input" type="password" placeholder="请输入密码" />
+        </view>
+      </view>
+      <view class="btn btn-primary btn-block submit" :class="{ 'is-disabled': loading }" @click="submit">
+        {{ loading ? '登录中...' : '登录' }}
+      </view>
+      <view class="demo-tip">
+        <text class="text-xs">演示账号 buyer@shop.local / shop123456</text>
+        <text class="text-xs">管理员 admin@shop.local（同密码）</text>
+      </view>
+    </view>
+
+    <view class="auth-foot" @click="goRegister">
+      还没有账号？<text class="link">立即注册</text>
+    </view>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.auth-page { padding: 72rpx 40rpx 60rpx; min-height: 100vh; }
+.auth-hero { align-items: center; margin-bottom: 52rpx; }
+.auth-mark {
+  width: 110rpx; height: 110rpx; margin: 0 auto 28rpx; border-radius: 32rpx;
+  background: var(--brand-grad); color: #fff;
+  font-size: 52rpx; font-weight: 800; box-shadow: var(--shadow-brand);
+}
+.auth-sub { margin-top: 12rpx; color: var(--muted); font-size: 26rpx; }
+.form-card { padding: 40rpx 32rpx; }
+.field { margin-bottom: 28rpx; }
+.field-label { display: block; font-size: 26rpx; font-weight: 600; margin-bottom: 14rpx; }
+.field-box {
+  background: #f7f8fa;
+  border-radius: 16rpx;
+  padding: 0 20rpx;
+  gap: 12rpx;
+  --list-background-color: transparent;
+  --input-border-color: transparent;
+}
+.field-icon { color: #b6bbc3; font-size: 30rpx; }
+.field-input { flex: 1; min-width: 0; }
+.submit { margin-top: 8rpx; height: 92rpx; }
+.demo-tip {
+  margin-top: 28rpx; padding: 20rpx 24rpx; background: var(--brand-soft);
+  border-radius: 14rpx; display: flex; flex-direction: column; gap: 8rpx; color: var(--brand);
+}
+.auth-foot { text-align: center; margin-top: 40rpx; font-size: 27rpx; color: var(--muted); }
+.link { color: var(--brand); font-weight: 700; }
+</style>

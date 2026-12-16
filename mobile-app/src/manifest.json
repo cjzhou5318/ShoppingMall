@@ -1,0 +1,26 @@
+{
+  "name": "云集优选",
+  "appid": "__UNI__YUNJI001",
+  "description": "云集优选 · 全栈电商移动应用",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "mp-weixin": {
+    "appid": "",
+    "setting": { "urlCheck": false },
+    "usingComponents": true
+  },
+  "h5": {
+    "title": "云集优选",
+    "router": { "mode": "hash", "base": "./" },
+    "devServer": {
+      "port": 5174,
+      "proxy": {
+        "/api": { "target": "http://localhost:3000", "changeOrigin": true }
+      }
+    }
+  },
+  "app-plus": {
+    "usingComponents": true,
+    "compilerSDKVersion": "3.0.0"
+  }
+}

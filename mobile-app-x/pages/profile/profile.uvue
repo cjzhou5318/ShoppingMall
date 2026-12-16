@@ -1,0 +1,204 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
+import { useAuthStore } from '../../stores/auth';
+import { useCartStore } from '../../stores/cart';
+import { ordersApi } from '../../services';
+
+const auth = useAuthStore();
+const cart = useCartStore();
+const orderCount = ref(0);
+
+const displayName = computed(() => auth.user?.name ?? '未登录');
+const displayEmail = computed(() => auth.user?.email ?? '登录后享受更多服务');
+const roleLabel = computed(() => (auth.user?.role === 'admin' ? '管理员' : '普通用户'));
+
+function navigate(url: string, needAuth = true): void {
+  if (needAuth && !auth.isLoggedIn) {
+    uni.navigateTo({ url: '/pages/login/login' });
+    return;
+  }
+  uni.navigateTo({ url });
+}
+
+function goCart(): void {
+  uni.switchTab({ url: '/pages/cart/cart' });
+}
+
+function goLogin(): void {
+  uni.navigateTo({ url: '/pages/login/login' });
+}
+
+function comingSoon(name: string): void {
+  uni.showToast({ title: `${name} 功能开发中`, icon: 'none' });
+}
+
+function logout(): void {
+  uni.showModal({
+    title: '退出登录',
+    content: '确定要退出当前账号吗？',
+    success: async (res) => {
+      if (!res.confirm) return;
+      await auth.logout();
+      cart.clear();
+      uni.showToast({ title: '已退出登录', icon: 'success' });
+    },
+  });
+}
+
+async function loadOrders(): Promise<void> {
+  try { orderCount.value = (await ordersApi.list()).length; }
+  catch { orderCount.value = 0; }
+}
+
+onShow(() => {
+  if (auth.isLoggedIn) {
+    void cart.fetch();
+    void loadOrders();
+  }
+});
+</script>
+
+<template>
+  <view class="page profile-page">
+    <!-- 用户头部 -->
+    <view class="profile-hero">
+      <view class="hero-deco"></view>
+      <view class="user-row row" @click="!auth.isLoggedIn && goLogin()">
+        <view class="avatar row-center">{{ displayName.slice(0, 1) }}</view>
+        <view class="user-meta">
+          <text class="user-name">{{ displayName }}</text>
+          <text class="user-email">{{ displayEmail }}</text>
+        </view>
+        <text v-if="auth.user?.role === 'admin'" class="admin-tag">管理员</text>
+        <uni-icons v-else type="arrow-right" class="arrow" />
+      </view>
+      <view class="stats row">
+        <view class="stat" @click="goCart">
+          <text class="stat-num">{{ cart.count }}</text>
+          <text class="stat-label">购物车商品</text>
+        </view>
+        <view class="stat" @click="navigate('/pages/orders/orders')">
+          <text class="stat-num">{{ orderCount }}</text>
+          <text class="stat-label">我的订单</text>
+        </view>
+        <view class="stat">
+          <text class="stat-num">{{ roleLabel }}</text>
+          <text class="stat-label">账号类型</text>
+        </view>
+      </view>    </view>
+
+    <!-- 功能入口 -->
+    <view class="surface entry-card">
+      <view class="entry row" @click="navigate('/pages/orders/orders')">
+        <view class="icon-badge icon-order row-center">
+          <uni-icons type="list" class="entry-icon" />
+        </view>
+        <text class="entry-label">我的订单</text>
+        <uni-icons type="arrow-right" class="arrow" />
+      </view>
+      <view class="entry row" @click="navigate('/pages/addresses/addresses')">
+        <view class="icon-badge icon-addr row-center">
+          <uni-icons type="location" class="entry-icon" />
+        </view>
+        <text class="entry-label">地址管理</text>
+        <uni-icons type="arrow-right" class="arrow" />
+      </view>
+      <view class="entry row" @click="goCart">
+        <view class="icon-badge icon-cart row-center">
+          <uni-icons type="paperplane" class="entry-icon" />
+        </view>
+        <text class="entry-label">购物车</text>
+        <uni-icons type="arrow-right" class="arrow" />
+      </view>
+      <view class="entry row" @click="navigate('/pages/register/register', false)">
+        <view class="icon-badge icon-user row-center">
+          <uni-icons type="person" class="entry-icon" />
+        </view>
+        <text class="entry-label">注册新账号</text>
+        <uni-icons type="arrow-right" class="arrow" />
+      </view>
+    </view>
+
+    <!-- 更多 -->
+    <view class="surface entry-card">
+      <view class="entry row" @click="comingSoon('账号设置')">
+        <view class="icon-badge icon-setting row-center">
+          <uni-icons type="gear" class="entry-icon" />
+        </view>
+        <text class="entry-label">账号设置</text>
+        <uni-icons type="arrow-right" class="arrow" />
+      </view>
+      <view class="entry row" @click="comingSoon('帮助中心')">
+        <view class="icon-badge icon-help row-center">
+          <uni-icons type="help" class="entry-icon" />
+        </view>
+        <text class="entry-label">帮助中心</text>
+        <uni-icons type="arrow-right" class="arrow" />
+      </view>
+    </view>
+
+    <view v-if="auth.isLoggedIn" class="surface entry-card logout-entry row" @click="logout">
+      <view class="icon-badge icon-logout row-center">
+        <uni-icons type="logout" class="entry-icon" />
+      </view>
+      <text class="entry-label">退出登录</text>
+    </view>
+    <view class="version">云集优选 · 全栈演示 v2.0</view>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.profile-page { padding-top: 0; }
+.profile-hero {
+  position: relative; overflow: hidden;
+  margin: 0 -24rpx 24rpx; padding: 48rpx 32rpx 36rpx;
+  background: linear-gradient(140deg, #ff8a4c 0%, #e5342a 48%, #b81f18 100%);
+  border-radius: 0 0 36rpx 36rpx; color: #fff;
+}
+.hero-deco {
+  position: absolute; width: 320rpx; height: 320rpx; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1); top: -180rpx; right: -80rpx;
+}
+.user-row, .stats { position: relative; z-index: 1; }
+.avatar {
+  width: 104rpx; height: 104rpx; border-radius: 50%; flex-shrink: 0;
+  background: rgba(255,255,255,0.2); border: 4rpx solid rgba(255,255,255,0.4);
+  font-size: 46rpx; font-weight: 800; margin-right: 24rpx;
+}
+.user-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.user-name { font-size: 36rpx; font-weight: 800; }
+.user-email { font-size: 23rpx; opacity: 0.78; margin-top: 6rpx; }
+.admin-tag { font-size: 20rpx; padding: 6rpx 16rpx; border-radius: 100rpx; background: rgba(255,255,255,0.22); }
+.arrow { color: #c2c7cf; font-size: 28rpx; }
+
+.stats { margin-top: 36rpx; }
+.stat { display: flex; flex-direction: column; gap: 4rpx; flex: 1; }
+.stat-num { font-size: 36rpx; font-weight: 800; }
+.stat-label { font-size: 22rpx; opacity: 0.82; }
+
+.entry-card { padding: 6rpx 28rpx; margin-bottom: 20rpx; }
+.entry {
+  align-items: center; gap: 20rpx; padding: 26rpx 0;
+  border-bottom: 2rpx solid var(--line);
+}
+.entry:last-child { border-bottom: none; }
+.entry-icon { font-size: 32rpx; }
+.icon-order { background: var(--brand-soft); }
+.icon-order .entry-icon { color: var(--brand); }
+.icon-addr { background: #e8f2ff; }
+.icon-addr .entry-icon { color: #2b7fff; }
+.icon-cart { background: #fff4e5; }
+.icon-cart .entry-icon { color: #e08a1e; }
+.icon-user { background: #eafaf0; }
+.icon-user .entry-icon { color: var(--success); }
+.icon-setting { background: #f1eefe; }
+.icon-setting .entry-icon { color: #6a5acd; }
+.icon-help { background: #eef6ff; }
+.icon-help .entry-icon { color: #2b7fff; }
+.icon-logout { background: #f4f5f7; }
+.icon-logout .entry-icon { color: var(--ink-2); }
+.entry-label { flex: 1; font-size: 28rpx; font-weight: 600; }
+.logout-entry { margin-top: 8rpx; }
+.version { text-align: center; font-size: 20rpx; color: var(--muted); margin: 28rpx 0 8rpx; }
+</style>

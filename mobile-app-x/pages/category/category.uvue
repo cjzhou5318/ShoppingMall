@@ -1,0 +1,129 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
+import { productsApi } from '../../services';
+import ProductCard from '../../components/product-card.uvue';
+import { useCartStore } from '../../stores/cart';
+import { useAuthStore } from '../../stores/auth';
+import type { Product } from '../../services/types';
+import { categoryIcon } from '../../utils/visual';
+import { ApiError } from '../../services/request';
+
+const cart = useCartStore();
+const auth = useAuthStore();
+
+const categories = ref<string[]>([]);
+const active = ref('');
+const products = ref<Product[]>([]);
+const loading = ref(false);
+
+async function loadCategories(): Promise<void> {
+  try {
+    categories.value = await productsApi.categories();
+    if (categories.value.length && !active.value) active.value = categories.value[0];
+    await loadProducts();
+  } catch { /* 分类加载失败留空态 */ }
+}
+
+async function loadProducts(): Promise<void> {
+  loading.value = true;
+  try {
+    const res = await productsApi.list({ category: active.value, limit: 50 });
+    products.value = res.data;
+  } catch { products.value = []; }
+  finally { loading.value = false; }
+}
+
+function select(c: string): void {
+  active.value = c;
+  void loadProducts();
+}
+
+async function addToCart(p: Product): Promise<void> {
+  if (!auth.requireLogin()) return;
+  try {
+    await cart.add(p.id, 1);
+    uni.showToast({ title: '已加入购物车', icon: 'success' });
+  } catch (e) {
+    uni.showToast({ title: e instanceof ApiError ? e.detail : '加入失败', icon: 'none' });
+  }
+}
+
+onLoad(loadCategories);
+</script>
+
+<template>
+  <view class="category-page">
+    <!-- 左侧分类 -->
+    <scroll-view class="side" scroll-y>
+      <view
+        v-for="c in categories"
+        :key="c"
+        class="side-item row-center"
+        :class="{ 'is-active': c === active }"
+        @click="select(c)"
+      >
+        <text class="side-text">{{ c }}</text>
+        <view v-if="c === active" class="side-bar"></view>
+      </view>
+    </scroll-view>
+
+    <!-- 右侧商品 -->
+    <scroll-view class="main" scroll-y>
+      <view class="main-head row-between">
+        <view class="col">
+          <text class="title-md">{{ active }}</text>
+          <text class="text-xs muted">{{ products.length }} 件商品</text>
+        </view>
+      </view>
+
+      <view v-if="loading" class="product-list">
+        <view v-for="i in 3" :key="i" class="skeleton" style="height: 220rpx"></view>
+      </view>
+      <view v-else-if="products.length" class="product-list">
+        <ProductCard
+          v-for="p in products"
+          :key="p.id"
+          :product="p"
+          layout="row"
+          @add="addToCart"
+        />
+      </view>
+      <view v-else class="state">
+        <view class="state-icon row-center">
+          <uni-icons type="images" class="state-glyph" />
+        </view>
+        <text>该分类暂无商品</text>
+      </view>
+    </scroll-view>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.category-page {
+  display: flex; flex-direction: row;
+  height: 100vh; background: var(--surface);
+}
+.side {
+  width: 190rpx; flex-shrink: 0; background: #f7f8fa; height: 100%;
+}
+.side-item {
+  position: relative;
+  padding: 34rpx 8rpx;
+  font-size: 26rpx; color: var(--ink-2);
+}
+.side-item.is-active {
+  background: var(--surface); color: var(--brand); font-weight: 700;
+}
+.side-text { text-align: center; }
+.side-bar {
+  position: absolute; left: 0; top: 50%; margin-top: -22rpx;
+  width: 6rpx; height: 44rpx; border-radius: 0 6rpx 6rpx 0;
+  background: var(--brand-grad);
+}
+
+.main { flex: 1; height: 100%; padding: 0 20rpx 40rpx; }
+.main-head { padding: 28rpx 8rpx 20rpx; }
+.product-list { display: flex; flex-direction: column; gap: 16rpx; }
+.state-glyph { color: var(--brand); font-size: 64rpx; }
+</style>

@@ -1,0 +1,302 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { onLoad, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app';
+import { productsApi } from '../../services';
+import { useCartStore } from '../../stores/cart';
+import { useAuthStore } from '../../stores/auth';
+import ProductCard from '../../components/product-card.uvue';
+import type { Product } from '../../services/types';
+import { ApiError } from '../../services/request';
+
+const cart = useCartStore();
+const auth = useAuthStore();
+
+const products = ref<Product[]>([]);
+const categories = ref<string[]>([]);
+const activeCategory = ref('');
+const keyword = ref('');
+const page = ref(1);
+const total = ref(0);
+const loading = ref(false);
+const error = ref(false);
+const pageSize = 10;
+
+async function load(reset = false): Promise<void> {
+  if (loading.value) return;
+  if (reset) { page.value = 1; products.value = []; }
+  loading.value = true;
+  error.value = false;
+  try {
+    const [res, cats] = await Promise.all([
+      productsApi.list({
+        page: page.value,
+        limit: pageSize,
+        category: activeCategory.value || undefined,
+        q: keyword.value || undefined,
+      }),
+      productsApi.categories(),
+    ]);
+    products.value = reset ? res.data : [...products.value, ...res.data];
+    total.value = res.meta.pagination.total;
+    categories.value = cats;
+  } catch {
+    error.value = true;
+  } finally {
+    loading.value = false;
+  }
+}
+
+function selectCategory(c: string): void {
+  activeCategory.value = c;
+  void load(true);
+}
+
+function onSearch(): void {
+  void load(true);
+}
+
+function clearSearch(): void {
+  keyword.value = '';
+  void load(true);
+}
+
+async function addToCart(p: Product): Promise<void> {
+  if (!auth.requireLogin()) return;
+  try {
+    await cart.add(p.id, 1);
+    uni.showToast({ title: '已加入购物车', icon: 'success' });
+  } catch (e) {
+    uni.showToast({ title: e instanceof ApiError ? e.detail : '加入失败', icon: 'none' });
+  }
+}
+
+function goCart(): void {
+  if (!auth.requireLogin()) return;
+  uni.switchTab({ url: '/pages/cart/cart' });
+}
+
+onLoad(() => { void load(true); });
+onPullDownRefresh(async () => {
+  await load(true);
+  uni.stopPullDownRefresh();
+});
+onReachBottom(() => {
+  if (products.value.length < total.value) {
+    page.value += 1;
+    void load(false);
+  }
+});
+</script>
+
+<template>
+  <view class="page home">
+    <!-- 品牌头图 -->
+    <view class="hero">
+      <view class="hero-deco hero-deco-1"></view>
+      <view class="hero-deco hero-deco-2"></view>
+
+      <view class="hero-top row-between">
+        <view class="brand row">
+          <view class="brand-mark">云</view>
+          <view class="brand-text">
+            <text class="brand-name">云集优选</text>
+            <text class="brand-slogan">好物 · 好价 · 好生活</text>
+          </view>
+        </view>
+        <view class="cart-pill row-center" @click="goCart">
+          <uni-icons type="list" class="cart-icon" />
+          <text class="cart-text">购物车</text>
+          <uni-badge-view :text="String(cart.count)" class="cart-badge" />
+        </view>
+      </view>
+
+      <!-- 搜索 -->
+      <view class="search-card row">
+        <view class="search-field row">
+          <uni-icons type="search" class="search-icon" />
+          <uni-easyinput
+            v-model="keyword"
+            class="search-input"
+            placeholder="搜索心仪好物"
+            placeholder-class="search-ph"
+            clearable
+            confirm-type="search"
+            @confirm="onSearch"
+            @clear="clearSearch"
+          />
+        </view>
+        <view class="search-btn" @click="onSearch">搜索</view>
+      </view>
+
+      <!-- 服务承诺 -->
+      <view class="promises row">
+        <view class="promise row">
+          <uni-icons type="checkmarkempty" class="promise-icon" />
+          <text class="promise-text">正品保障</text>
+        </view>
+        <view class="promise row">
+          <uni-icons type="checkmarkempty" class="promise-icon" />
+          <text class="promise-text">全国包邮</text>
+        </view>
+        <view class="promise row">
+          <uni-icons type="checkmarkempty" class="promise-icon" />
+          <text class="promise-text">7 天无理由</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 分类横滑 -->
+    <scroll-view class="category-scroll" scroll-x :show-scrollbar="false">
+      <view class="category-list">
+        <view
+          v-for="c in ['全部', ...categories]"
+          :key="c"
+          class="chip"
+          :class="{ 'is-active': (c === '全部' && !activeCategory) || c === activeCategory }"
+          @click="selectCategory(c === '全部' ? '' : c)"
+        >
+          {{ c }}
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- 区块标题 -->
+    <view class="section-head row-between">
+      <view class="row gap-s">
+        <view class="section-bar"></view>
+        <text class="title-md">{{ keyword ? '搜索结果' : activeCategory || '为你精选' }}</text>
+      </view>
+      <text class="text-xs muted">共 {{ total }} 件</text>
+    </view>
+
+    <!-- 商品双列：包裹单元格设置宽度（样式隔离2.0 下父组件无法穿透子组件根节点） -->
+    <view v-if="products.length" class="product-grid">
+      <view v-for="p in products" :key="p.id" class="grid-cell">
+        <ProductCard :product="p" @add="addToCart" />
+      </view>
+    </view>
+
+    <!-- 骨架屏 -->
+    <view v-else-if="loading && !products.length" class="product-grid">
+      <view v-for="i in 4" :key="i" class="grid-cell">
+        <view class="skeleton-card">
+          <view class="skeleton" style="height: 260rpx"></view>
+          <view class="skeleton" style="height: 28rpx; margin: 18rpx 18rpx 0"></view>
+          <view class="skeleton" style="height: 28rpx; width: 50%; margin: 12rpx 18rpx 0"></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 错误态 -->
+    <view v-else-if="error" class="state">
+      <view class="state-icon">!</view>
+      <text>商品加载失败</text>
+      <view class="btn btn-ghost" style="padding: 0 40rpx" @click="load(true)">重试</view>
+    </view>
+
+    <!-- 空态 -->
+    <view v-else class="state">
+      <view class="state-icon">∅</view>
+      <text>没有找到相关商品</text>
+    </view>
+
+    <view v-if="loading && products.length" class="loading-more">加载中...</view>
+    <view v-else-if="products.length && products.length >= total" class="loading-more">— 已经到底啦 —</view>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.home { padding: 0 0 40rpx; }
+
+/* 头图：干净的双色渐变 + 克制的装饰，避免大光斑压住搜索框 */
+.hero {
+  position: relative;
+  overflow: hidden;
+  margin: 0 -24rpx;
+  padding: 32rpx 24rpx 28rpx;
+  background: linear-gradient(140deg, #ff8a4c 0%, #e5342a 46%, #b81f18 100%);
+  border-radius: 0 0 36rpx 36rpx;
+  color: #ffffff;
+}
+.hero-deco {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+.hero-deco-1 { width: 300rpx; height: 300rpx; top: -170rpx; right: -90rpx; }
+.hero-deco-2 { width: 180rpx; height: 180rpx; bottom: -110rpx; left: -60rpx; }
+
+.hero-top, .search-card, .promises { position: relative; z-index: 1; }
+
+.brand-mark {
+  width: 72rpx; height: 72rpx; border-radius: 22rpx;
+  background: rgba(255, 255, 255, 0.2);
+  border: 2rpx solid rgba(255, 255, 255, 0.32);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34rpx; font-weight: 800;
+  margin-right: 16rpx;
+}
+.brand-text { display: flex; flex-direction: column; }
+.brand-name { font-size: 32rpx; font-weight: 800; letter-spacing: 2rpx; }
+.brand-slogan { font-size: 20rpx; opacity: 0.78; margin-top: 2rpx; }
+
+.cart-pill {
+  position: relative;
+  padding: 12rpx 22rpx;
+  border-radius: 100rpx;
+  background: rgba(255, 255, 255, 0.16);
+  border: 2rpx solid rgba(255, 255, 255, 0.26);
+}
+.cart-icon { color: #ffffff; font-size: 28rpx; }
+.cart-text { font-size: 24rpx; margin: 0 10rpx 0 8rpx; }
+.cart-badge { position: absolute; top: -10rpx; right: -6rpx; }
+
+/* 搜索卡：白底圆角，easyinput 去掉自身边框 */
+.search-card {
+  margin-top: 28rpx;
+  padding: 8rpx 8rpx 8rpx 20rpx;
+  border-radius: 44rpx;
+  background: #ffffff;
+  box-shadow: 0 12rpx 28rpx rgba(120, 20, 10, 0.18);
+  --list-background-color: transparent;
+  --input-border-color: transparent;
+}
+.search-field { flex: 1; min-width: 0; gap: 8rpx; }
+.search-icon { color: #b9bec6; font-size: 32rpx; }
+.search-input { flex: 1; min-width: 0; }
+.search-ph { color: #b9bec6; font-size: 26rpx; }
+.search-btn {
+  padding: 0 32rpx;
+  height: 72rpx;
+  border-radius: 36rpx;
+  background: var(--brand-grad);
+  color: #ffffff;
+  font-size: 26rpx;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.promises { margin-top: 22rpx; gap: 30rpx; }
+.promise { gap: 8rpx; }
+.promise-icon { color: rgba(255, 255, 255, 0.9); font-size: 22rpx; }
+.promise-text { font-size: 21rpx; opacity: 0.9; }
+
+/* 分类横滑：scroll-view 内必须用 flex row（inline-flex 不在蒸汽模式 CSS 子集内） */
+.category-scroll { margin: 24rpx 0 4rpx; white-space: nowrap; }
+.category-list {
+  display: flex;
+  flex-direction: row;
+  gap: 16rpx;
+  padding: 4rpx 24rpx;
+}
+
+.section-head { padding: 24rpx 24rpx 18rpx; }
+.section-bar { width: 8rpx; height: 34rpx; border-radius: 8rpx; background: var(--brand-grad); }
+.product-grid {
+  display: flex; flex-direction: row; flex-wrap: wrap;
+  gap: 18rpx; padding: 0 24rpx;
+}
+.grid-cell { width: calc(50% - 9rpx); }
+.skeleton-card { background: #fff; border-radius: 20rpx; overflow: hidden; }
+.loading-more { text-align: center; color: var(--muted); font-size: 22rpx; padding: 30rpx 0; }
+</style>

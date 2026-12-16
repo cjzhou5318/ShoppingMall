@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import { gradient, categoryIcon, money } from '../utils/visual';
+import type { Product } from '../services/types';
+
+const props = defineProps<{ product: Product; layout?: 'grid' | 'row' }>();
+const emit = defineEmits<{ (e: 'add', product: Product): void }>();
+
+function open(): void {
+  uni.navigateTo({ url: `/pages/product/detail?id=${props.product.id}` });
+}
+function add(): void {
+  emit('add', props.product);
+}
+</script>
+
+<template>
+  <view class="card surface" :class="layout === 'row' ? 'is-row' : 'is-grid'" @click="open">
+    <view class="cover" :style="{ background: gradient(product.id) }">
+      <view class="cover-badge">
+        <uni-icons :type="categoryIcon(product.category, product.id)" />
+      </view>
+      <text v-if="layout !== 'row'" class="cover-label">{{ product.category }}</text>
+      <text v-if="product.stock <= 0" class="sold-out">已售罄</text>
+    </view>
+
+    <view class="info">
+      <text class="name clamp-2">{{ product.name }}</text>
+      <view class="meta row-between">
+        <view class="price">
+          <text class="price-symbol">¥</text>
+          <text class="price-int">{{ money(product.price).split('.')[0] }}</text>
+          <text class="price-dec">.{{ money(product.price).split('.')[1] }}</text>
+        </view>
+        <text class="stock">库存 {{ product.stock }}</text>
+      </view>
+      <view class="card-foot row-between">
+        <text class="tag tag-plain">{{ product.category }}</text>
+        <view class="add-btn" @click.stop="add">
+          <uni-icons type="plus" />
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<style scoped lang="scss">
+.card { overflow: hidden; }
+.is-grid { display: flex; flex-direction: column; }
+.is-row { display: flex; flex-direction: row; gap: 20rpx; padding: 16rpx; }
+.cover {
+  position: relative;
+  width: 100%;
+  height: 260rpx;
+  border-radius: 0;
+  flex-direction: column;
+  gap: 12rpx;
+}
+.is-row .cover { width: 148rpx; height: 148rpx; border-radius: 16rpx; flex-shrink: 0; }
+.cover-badge {
+  width: 92rpx; height: 92rpx; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  display: flex; align-items: center; justify-content: center;
+}
+.cover-badge uni-icons { color: #ffffff; font-size: 44rpx; }
+.is-row .cover-badge { width: 66rpx; height: 66rpx; }
+.is-row .cover-badge uni-icons { font-size: 30rpx; }
+.cover-label {
+  font-size: 24rpx; font-weight: 700; color: rgba(255, 255, 255, 0.95);
+  letter-spacing: 2rpx;
+}
+.sold-out {
+  position: absolute; right: 12rpx; top: 12rpx;
+  background: rgba(0,0,0,0.55); color: #fff;
+  font-size: 20rpx; padding: 4rpx 12rpx; border-radius: 100rpx;
+}
+.info { padding: 18rpx 18rpx 20rpx; display: flex; flex-direction: column; gap: 12rpx; flex: 1; min-width: 0; }
+.is-row .info { padding: 4rpx 0; }
+.name { font-size: 28rpx; font-weight: 700; color: var(--ink); line-height: 1.4; min-height: 78rpx; }
+.is-row .name { min-height: auto; }
+.meta { align-items: baseline; }
+.stock { font-size: 20rpx; color: var(--muted); flex-shrink: 0; }
+.card-foot { margin-top: 4rpx; }
+.add-btn {
+  width: 52rpx; height: 52rpx; border-radius: 26rpx;
+  background: var(--brand-soft);
+  display: flex; align-items: center; justify-content: center;
+}
+.add-btn uni-icons { color: var(--brand); font-size: 30rpx; }
+</style>
